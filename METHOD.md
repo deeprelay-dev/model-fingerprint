@@ -1,6 +1,6 @@
 # Method
 
-Harness version `2026.11.27`. This document is the full method, the
+Harness version `2026.11.28`. This document is the full method, the
 calibration numbers behind the thresholds, the changes made on each
 version and why, and an honest account of what the test can and cannot
 exclude.
@@ -65,6 +65,24 @@ control c separates          iff  MMD(c, r) > band for every reference r
                                   and MMD(subject, c) > band and p(subject, c) < 0.05
 ```
 
+With a single independent reference (since 2026.11.28) there is no pair
+to set a band, and the permutation p-value alone decides:
+
+```
+subject matches the reference  iff  p(subject, r) >= 0.05
+control c separates            iff  p(c, r) < 0.05 and p(subject, c) < 0.05
+```
+
+The rest of the rule is unchanged (closer to the reference than to any
+gating control, at least one gating control must separate). This is
+stricter on the subject than the band rule, not looser: two hosts of the
+same weights often reject each other at p < 0.05 (section "Changes on
+2026-11-10 and why"), and without a band such a subject reads `inconclusive`,
+never `pass`. What one reference cannot give is a measure of how much
+hosts of the same weights differ; the report says `band: null` and names
+the single reference. The reference must still be independent of the
+relay: never the relay's own upstream.
+
 - **same_model**: the subject matches its *nearest* reference (smallest
   MMD) and MMD(subject, r) < MMD(subject, c) for every reference r and
   every gating control c (closer to every reference than to any
@@ -76,8 +94,8 @@ control c separates          iff  MMD(c, r) > band for every reference r
   when no gating control separates, because the test has not been shown
   to discriminate on that day's samples. An `advisory` control is
   reported and noted, never gates.
-- **insufficient**: no subject lane with enough samples, or fewer than two
-  reference deployments. A lane needs 80% of its planned samples and at
+- **insufficient**: no subject lane with enough samples, or no usable
+  reference deployment. A lane needs 80% of its planned samples and at
   least five on every prompt, or it is dropped and listed.
 
 Matching the nearest reference, not every reference, is deliberate: the
@@ -288,11 +306,11 @@ needs text only, so it judges the model exactly as it judges every other
 one; the logprob fingerprint has nothing to place against a band and reads
 `insufficient`, which changes nothing in the combined verdict. Text
 references are compared with a text subject on greedy content and
-signature as before (section 4b). The rest of the rules hold: a band still
-needs two independent references, so GLM 5.4, served today only by the
-vendor's own API, reads `insufficient` until a second host carries it.
-Measured 2026-11-28 (240 samples per lane, outside the verdict because
-there is no band): relay vs Z.ai MMD 0.011, p = 0.17 (indistinguishable);
+signature as before (section 4b). GLM 5.4 is served today only by the
+vendor's own API, so it is judged against that single reference with no
+band (since 2026.11.28, see "Verdict rules"); the relay holds no Z.ai
+credential, so Z.ai is not the relay's upstream.
+Measured 2026-11-28 (240 samples per lane): relay vs Z.ai MMD 0.011, p = 0.17 (indistinguishable);
 every control separates from both at p = 0.000, the GLM 5.3 sibling at
 0.109 from the relay and 0.098 from Z.ai, MiniMax M3 at 0.16 and 0.15,
 DeepSeek V4.1 Flash 1017 at 0.21 and 0.19. Greedy text: relay and Z.ai

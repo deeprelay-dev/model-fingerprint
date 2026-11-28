@@ -1501,21 +1501,17 @@ class ConfigTest(unittest.TestCase):
         entries = mf.model_entries(cfg)
         self.assertEqual(len(entries), 6)
         self.assertNotIn("deeprelay/kimi-k3", entries)  # the relay pins its temperature to 1.0
-        # Models listed with one reference on purpose: no second host serves
-        # the weights yet, so they read insufficient. Adding the second
-        # reference must remove the model from this set.
-        one_reference = {"deeprelay/glm-5.4"}
         for model, entry in entries.items():
             self.assertTrue(model.startswith("deeprelay/"), model)
             self.assertTrue(entry.get("display_name") and entry.get("weights"), model)
             lanes = mf.lanes_of(entry)
             roles = [l["role"] for l in lanes]
             self.assertEqual(roles.count("subject"), 1, model)
-            if model in one_reference:
-                self.assertEqual(roles.count("reference"), 1, model)
-            else:
-                self.assertGreaterEqual(roles.count("reference"), 2, model)
-                # At least one reference must carry logprobs, so the logprob
+            # One independent reference is enough for the sampling test (since 2026.11.28).
+            self.assertGreaterEqual(roles.count("reference"), 1, model)
+            subj_lane = next(l for l in lanes if l["role"] == "subject")
+            if not mf.is_text(subj_lane):
+                # A logprob subject has a logprob reference, so the logprob
                 # fingerprint can corroborate.
                 self.assertTrue(any(l["role"] == "reference" and not mf.is_text(l) for l in lanes), model)
             for l in lanes:

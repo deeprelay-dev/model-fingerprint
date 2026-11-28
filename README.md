@@ -50,8 +50,8 @@ the deeprelay lane:
   day's samples), or the lane is outside the band but still much closer
   to the references than to any control.
 - **`insufficient`**: something was not measured: a key missing, a lane
-  returning fewer than 80% of its planned samples, fewer than two
-  reference deployments.
+  returning fewer than 80% of its planned samples, no usable reference
+  deployment.
 
 Why a band rather than the bare p-value: two deployments of the same
 weights on different serving stacks (a different quantisation, sampler,
@@ -128,8 +128,9 @@ What each key buys you:
 | `TOGETHER_API_KEY` | references and controls for every model | the second independent deployment |
 | `FIREWORKS_API_KEY` | references and controls | the second or third independent deployment; MiniMax M3 control |
 
-Any subset works. A model needs its subject lane, two reference
-deployments and one control to be judged; everything else only adds
+Any subset works. A model needs its subject lane, one independent
+reference deployment and one control to be judged (with two or more
+references their spread sets a band; with one the p-value alone decides); everything else only adds
 evidence.
 
 Exit codes of `run_matrix.py`: `0` when at least one model was judged and no
@@ -151,7 +152,7 @@ table goes to `summary.md` (and to the job summary in CI):
 
 `mmd` and `p` are the subject's MMD distance and permutation p-value
 against its nearest reference deployment; `band` the largest MMD between
-two reference deployments; `control` whether each control separated.
+two reference deployments (`n/a` with a single reference); `control` whether each control separated.
 `logprobs`, `distance` and `limit` are the logprob fingerprint's verdict
 and numbers, kept for corroboration.
 
@@ -200,8 +201,8 @@ harness writes (`schema_version` 1).
 ## Contributing
 
 Pull requests run the unit tests only. Adding a model means adding a matrix
-entry with the deeprelay id, the weights, the subject lane, two independent
-reference deployments of the same weights (the vendor's own API first;
+entry with the deeprelay id, the weights, the subject lane, at least one
+independent reference deployment of the same weights (two or more set a band) (the vendor's own API first;
 never the deeprelay lane's own upstream, which the logprob fingerprint
 detects and rejects; a vendor without logprobs is marked `evidence:
 "text"` and takes part in the sampling test only), and at least one
