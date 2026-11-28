@@ -49,6 +49,16 @@ How it works
     against every reference AND at least as far from the nearest
     reference as it is from the nearest control: it looks like a
     different model, not like a noisy same-weights host.
+  * One independent reference is enough (since 2026.11.28). With a
+    single reference there is no pair to set a band, so the permutation
+    p-value alone decides "within": the subject must be
+    indistinguishable from the reference (p >= ALPHA) and closer to it
+    than to any control, and a gating control separates when it is
+    rejected at p < ALPHA against both the subject and the reference.
+    This is stricter on the subject than the band rule (same-weights
+    hosts often reject each other at p < ALPHA, which reads
+    inconclusive, never pass) and the controls still have to show the
+    test discriminates on the day's samples.
 
 Prompt design matters more than anything else here. A prompt the model
 has memorised (a famous article opening) gives every host the same
@@ -91,7 +101,7 @@ WORKERS = 6              # concurrent requests per lane (lanes run in parallel)
 DEADLINE_S = 900.0       # the sampling sweep's own deadline per model
 MIN_LANE_FRACTION = 0.8  # a lane that returned less than this of its plan is dropped
 MIN_PER_PROMPT = 5       # a prompt with fewer samples in a lane drops the lane
-MIN_REFERENCES = 2       # a band needs at least one reference pair
+MIN_REFERENCES = 1       # one independent reference judges by p-value alone; two or more set a band
 REQUEST_TIMEOUT = 120.0
 
 CONTINUE = ("Continue the passage below in the same register. Do not repeat or "
@@ -419,8 +429,8 @@ def judge(lanes, samples, settings, skipped=(), seed=0, log=None):
         return report
     if len(references) < MIN_REFERENCES:
         report["verdict"] = "insufficient"
-        report["reasons"].append(f"{len(references)} usable reference deployment(s); the band needs "
-                                 f"at least {MIN_REFERENCES}")
+        report["reasons"].append(f"{len(references)} usable reference deployment(s); a verdict needs "
+                                 f"at least {MIN_REFERENCES} independent reference")
         return report
 
     cs = {n: completion_sample(CompletionSample, t, Lc) for n, t in texts.items()}
@@ -444,18 +454,33 @@ def judge(lanes, samples, settings, skipped=(), seed=0, log=None):
     # The band: same weights, different hosts.
     ref_pairs = [pair(references[i], references[j], False)
                  for i in range(len(references)) for j in range(i + 1, len(references))]
-    band = max(r["mmd"] for r in ref_pairs)
-    widest = max(ref_pairs, key=lambda r: r["mmd"])
-    report["band"] = {"mmd": band, "pairs": len(ref_pairs), "widest": [widest["a"], widest["b"]],
-                      "references": [r["name"] for r in references]}
+    if ref_pairs:
+        band = max(r["mmd"] for r in ref_pairs)
+        widest = max(ref_pairs, key=lambda r: r["mmd"])
+        report["band"] = {"mmd": band, "pairs": len(ref_pairs), "widest": [widest["a"], widest["b"]],
+                          "references": [r["name"] for r in references]}
+    else:
+        # One reference: no band; the p-value alone decides (see the docstring).
+        band = None
+        report["band"] = None
+        report["single_reference"] = references[0]["name"]
+        report["notes"].append(f"one independent reference ({references[0]['name']}): no same-model "
+                               f"band, the permutation p-value at alpha {alpha} decides")
+
+    def outside(v):
+        """A pair the test tells apart: past the band, or rejected at alpha when there is no band."""
+        if band is None:
+            return v["p"] is not None and v["p"] < alpha
+        return v["mmd"] > band
 
     # Controls: a different model must sit outside the band against the
     # references (statistic) and against every subject (p-value).
     for c in controls:
-        ref_d = [pair(c, r, False)["mmd"] for r in references]
+        ref_rows = [pair(c, r, band is None) for r in references]
+        ref_d = [v["mmd"] for v in ref_rows]
         subj = {s["name"]: pair(s, c, True) for s in subjects}
-        far_from_refs = min(ref_d) > band
-        far_from_subjects = all(v["mmd"] > band and v["p"] is not None and v["p"] < alpha
+        far_from_refs = all(outside(v) for v in ref_rows)
+        far_from_subjects = all(outside(v) and v["p"] is not None and v["p"] < alpha
                                 for v in subj.values())
         report["controls"].append({
             "lane": c["name"], "model": c["model"], "advisory": bool(c.get("advisory")),
@@ -466,7 +491,8 @@ def judge(lanes, samples, settings, skipped=(), seed=0, log=None):
     for c in report["controls"]:
         if not c["separates"]:
             msg = (f"control {c['lane']} did not separate (min mmd to a reference "
-                   f"{c['min_reference_mmd']:.4f} vs band {band:.4f}"
+                   f"{c['min_reference_mmd']:.4f} vs "
+                   + (f"band {band:.4f}" if band is not None else f"no band, alpha {alpha}")
                    + "".join(f", p={v['p']:.3f} vs {n}" for n, v in c["subjects"].items()
                              if v["p"] is not None) + ")")
             (report["notes"] if c["advisory"] else report["reasons"]).append(
@@ -488,7 +514,8 @@ def judge(lanes, samples, settings, skipped=(), seed=0, log=None):
     # while still being far closer to it than a different model is.
     for s in subjects:
         rows = {r["name"]: pair(s, r, True) for r in references}
-        within = {n: bool(v["p"] >= alpha or v["mmd"] <= band) for n, v in rows.items()}
+        within = {n: bool(v["p"] >= alpha or (band is not None and v["mmd"] <= band))
+                  for n, v in rows.items()}
         nearest = min(rows.values(), key=lambda v: v["mmd"])
         farthest = max(rows.values(), key=lambda v: v["mmd"])
         # Only gating controls guard the verdict; an advisory control is
@@ -502,7 +529,7 @@ def judge(lanes, samples, settings, skipped=(), seed=0, log=None):
               "farthest_reference": farthest["b"], "farthest_distance": farthest["mmd"],
               "nearest_control": min(ctrl_d) if ctrl_d else None}
         where = (f"nearest {nearest['b']}: mmd {nearest['mmd']:.4f}, p={nearest['p']:.3f}; "
-                 f"band {band:.4f}")
+                 + (f"band {band:.4f}" if band is not None else "single reference, no band"))
         if nearest_ok and closer_than_controls:
             lv["verdict"] = "same_model"
             lv["reason"] = (f"matches the nearest reference ({where}) and is closer to every reference "

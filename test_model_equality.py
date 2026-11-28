@@ -221,11 +221,41 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual(rep["verdict"], "pass", rep["reasons"])
         self.assertTrue(any("adv" in n and "advisory" in n for n in rep["notes"]))
 
-    def test_fewer_than_two_references_is_insufficient(self):
-        lanes = [lane("subj", "subject"), lane("refA", "reference"), lane("ctrl", "control")]
+    ONE_REF = [lane("subj", "subject"), lane("refA", "reference"), lane("ctrl", "control")]
+
+    def test_one_reference_judges_by_p_value(self):
+        rep = self.judge(lambda n: FAM_B if n == "ctrl" else FAM_A, lanes=self.ONE_REF)
+        self.assertEqual(rep["verdict"], "pass", rep["reasons"])
+        self.assertIsNone(rep["band"])
+        self.assertEqual(rep["single_reference"], "refA")
+        self.assertTrue(any("one independent reference" in n for n in rep["notes"]), rep["notes"])
+        lv = rep["lane_verdicts"]["subj"]
+        self.assertEqual(lv["verdict"], "same_model")
+        self.assertGreaterEqual(lv["p"], me.ALPHA)
+        self.assertIsNone(lv["band"])
+        c = rep["controls"][0]
+        self.assertTrue(c["separates"])
+        # With no band the control is tested against the reference at alpha too.
+        ref_pair = next(p for p in rep["pairs"] if {p["a"], p["b"]} == {"ctrl", "refA"})
+        self.assertLess(ref_pair["p"], me.ALPHA)
+        self.assertIn("SAME_MODEL", me.render(rep))
+
+    def test_one_reference_different_model_is_a_mismatch(self):
+        rep = self.judge(lambda n: FAM_B if n in ("subj", "ctrl") else FAM_A, lanes=self.ONE_REF)
+        self.assertEqual(rep["lane_verdicts"]["subj"]["verdict"], "mismatch")
+        self.assertEqual(rep["verdict"], "mismatch")
+
+    def test_one_reference_control_that_does_not_separate_is_inconclusive(self):
+        rep = self.judge(lambda n: FAM_A, lanes=self.ONE_REF)
+        self.assertFalse(rep["controls"][0]["separates"])
+        self.assertEqual(rep["verdict"], "inconclusive")
+        self.assertTrue(any("no band" in r for r in rep["reasons"]), rep["reasons"])
+
+    def test_no_reference_is_insufficient(self):
+        lanes = [lane("subj", "subject"), lane("ctrl", "control")]
         rep = self.judge(lambda n: FAM_B if n == "ctrl" else FAM_A, lanes=lanes)
         self.assertEqual(rep["verdict"], "insufficient")
-        self.assertIn("1 usable reference", rep["reasons"][0])
+        self.assertIn("0 usable reference", rep["reasons"][0])
         self.assertEqual(rep["lane_verdicts"], {})
 
     def test_a_thin_lane_is_dropped(self):

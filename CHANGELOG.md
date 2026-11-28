@@ -5,6 +5,21 @@ or the measurement loop, and is written into every report as
 `harness_version`. Reports from different harness versions are not
 comparable.
 
+## 2026.11.28
+
+- One independent reference is enough for the sampling test. With a
+  single reference there is no band, so the permutation p-value decides:
+  the subject must be indistinguishable from the reference (p >= 0.05)
+  and closer to it than to any gating control, and a gating control
+  separates when it is rejected at p < 0.05 against both the subject and
+  the reference. Two or more references keep the band rule unchanged.
+  The report carries `band: null` and `single_reference`. A model with
+  no usable reference still reads `insufficient` (METHOD.md, "Verdict
+  rules").
+- GLM 5.4 is judged against Z.ai alone (Together and Fireworks do not
+  serve it); the relay holds no Z.ai credential, so Z.ai is independent
+  of the relay.
+
 ## 2026.11.27
 
 - A subject lane can be a text lane (`"evidence": "text"`, no

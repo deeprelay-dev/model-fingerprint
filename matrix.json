@@ -3,8 +3,8 @@
   "_comment": [
     "The model-weights fingerprint matrix. One entry per deeprelay model id.",
     "Roles: subject = the deeprelay model id through api.deeprelay.ai, exactly as a customer calls it (judged);",
-    "reference = an independently operated deployment of the same weights (two are needed: their mutual distance",
-    "is the same-model band); control = a deliberately different model that must separate from the references,",
+    "reference = an independently operated deployment of the same weights (one is enough; with two or more their",
+    "mutual distance is the same-model band, with one the p-value alone decides); control = a deliberately different model that must separate from the references,",
     "which is what proves the check can tell models apart.",
     "key_env names an environment variable; never put a key value in this file.",
     "request_extra on a model is merged into EVERY lane's request body for that model, so all lanes condition on",
@@ -174,12 +174,13 @@
       "_comment": [
         "Thinking-only, same treatment as GLM 5.3 (Z.ai answers reasoning_effort none with 400 code 1210,",
         "'always engages in thinking'). Added 2026-11-27. The vendor's own API (Z.ai) is the only independent",
-        "deployment today: Together and Fireworks do not serve GLM 5.4, so the model reads INSUFFICIENT (a band",
-        "needs two references) until a second host carries it; adding that lane is the whole change. The relay",
-        "does not return logprobs for this model (400), so the subject is a text lane (since 2026.11.27): the",
-        "sampling test judges it and the logprob fingerprint reads insufficient. Controls: GLM 5.3 on Fireworks (sibling), MiniMax M3 on",
-        "Fireworks (different family) and DeepSeek V4.1 Flash 1017 on Together (second host).",
-        "Measured 2026-11-28 with no band: relay vs Z.ai MMD 0.011 p=0.17; every control p=0.000 vs both,",
+        "deployment today (Together and Fireworks do not serve GLM 5.4), so the sampling test judges against",
+        "one reference with no band: the subject must be indistinguishable from Z.ai at p >= 0.05 and closer",
+        "to it than to any control (since 2026.11.28). The relay holds no Z.ai credential, so Z.ai is not the",
+        "relay's upstream. The relay does not return logprobs for this model (400), so the subject is a text",
+        "lane (since 2026.11.27) and the logprob fingerprint reads insufficient. Controls: GLM 5.3 on Fireworks",
+        "(sibling), MiniMax M3 on Fireworks (different family) and DeepSeek V4.1 Flash 1017 on Together.",
+        "Measured 2026-11-28: relay vs Z.ai MMD 0.011 p=0.17; every control p=0.000 vs both,",
         "the GLM 5.3 sibling at 0.109 (relay) and 0.098 (Z.ai)."
       ],
       "lanes": [
