@@ -95,7 +95,7 @@ python3 -m pip install -r requirements.txt
 export DEEPRELAY_API_KEY=...      # your deeprelay key (the subject lane)
 export DEEPSEEK_API_KEY=...       # DeepSeek's own API: V4.1 Flash reference
 export DASHSCOPE_API_KEY=...      # Alibaba's own API: Qwen 3.8 Flash reference
-export ZAI_API_KEY=...            # Z.ai's own API: GLM 5.2, 5.3, 5.3 Flash reference
+export ZAI_API_KEY=...            # Z.ai's own API: GLM 5.2, 5.3, 5.3 Flash, 5.4 reference
 export TOGETHER_API_KEY=...       # independent references and controls
 export FIREWORKS_API_KEY=...
 
@@ -124,7 +124,7 @@ What each key buys you:
 | `DEEPRELAY_API_KEY` | the subject lane of every model | required; nothing is judged without it |
 | `DEEPSEEK_API_KEY` | DeepSeek V4.1 Flash reference (`deepseek-flash`, top-5 logprobs) | the vendor's own deployment in the band |
 | `DASHSCOPE_API_KEY` | Qwen 3.8 Flash reference (Alibaba, top-5 logprobs) | the vendor's own deployment in the band |
-| `ZAI_API_KEY` | GLM 5.2, 5.3, 5.3 Flash reference (Z.ai) | the vendor's own deployment in the band; Z.ai offers no logprobs, so it takes part in the sampling test only |
+| `ZAI_API_KEY` | GLM 5.2, 5.3, 5.3 Flash, 5.4 reference (Z.ai) | the vendor's own deployment in the band; Z.ai offers no logprobs, so it takes part in the sampling test only |
 | `TOGETHER_API_KEY` | references and controls for every model | the second independent deployment |
 | `FIREWORKS_API_KEY` | references and controls | the second or third independent deployment; MiniMax M3 control |
 

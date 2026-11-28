@@ -1499,17 +1499,25 @@ class ConfigTest(unittest.TestCase):
         cfg = mf.load_matrix()
         self.assertEqual(cfg["schema_version"], 1)
         entries = mf.model_entries(cfg)
-        self.assertEqual(len(entries), 5)
+        self.assertEqual(len(entries), 6)
         self.assertNotIn("deeprelay/kimi-k3", entries)  # the relay pins its temperature to 1.0
+        # Models listed with one reference on purpose: no second host serves
+        # the weights yet, so they read insufficient. Adding the second
+        # reference must remove the model from this set.
+        one_reference = {"deeprelay/glm-5.4"}
         for model, entry in entries.items():
             self.assertTrue(model.startswith("deeprelay/"), model)
             self.assertTrue(entry.get("display_name") and entry.get("weights"), model)
             lanes = mf.lanes_of(entry)
             roles = [l["role"] for l in lanes]
             self.assertEqual(roles.count("subject"), 1, model)
-            self.assertGreaterEqual(roles.count("reference"), 2, model)
-            # At least one reference must carry logprobs; text lanes inform only.
-            self.assertTrue(any(l["role"] == "reference" and not mf.is_text(l) for l in lanes), model)
+            if model in one_reference:
+                self.assertEqual(roles.count("reference"), 1, model)
+            else:
+                self.assertGreaterEqual(roles.count("reference"), 2, model)
+                # At least one reference must carry logprobs, so the logprob
+                # fingerprint can corroborate.
+                self.assertTrue(any(l["role"] == "reference" and not mf.is_text(l) for l in lanes), model)
             for l in lanes:
                 if mf.is_text(l):
                     self.assertNotIn("top_logprobs", l, l)
@@ -1518,7 +1526,8 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(subj["base_url"], "https://api.deeprelay.ai/v1", model)
             self.assertEqual(subj["model"], model)
             self.assertEqual(subj["key_env"], "DEEPRELAY_API_KEY")
-            self.assertEqual(subj["top_logprobs"], 5, model)
+            if not mf.is_text(subj):
+                self.assertEqual(subj["top_logprobs"], 5, model)
             for l in entry["lanes"]:
                 self.assertEqual(set(l) - set(mf.LANE_KEYS) - set(mf.LANE_OPTIONAL_KEYS), set(), l)
                 self.assertTrue(l["key_env"].isupper(), l)
@@ -1568,8 +1577,48 @@ class TextLaneTest(unittest.TestCase):
         mf.validate_lanes(LANES + [self.TEXT])
         with self.assertRaises(ValueError):
             mf.validate_lanes(LANES + [dict(self.TEXT, evidence="vibes")])
-        with self.assertRaises(ValueError):
-            mf.validate_lanes([dict(l, evidence="text") if l["role"] == "subject" else l for l in LANES])
+        # A subject can be a text lane (since 2026.11.27).
+        mf.validate_lanes(self.text_subject_lanes())
+
+    @staticmethod
+    def text_subject_lanes():
+        out = []
+        for l in LANES:
+            if l["role"] == "subject":
+                l = {k: v for k, v in l.items() if k != "top_logprobs"}
+                l["evidence"] = "text"
+            out.append(l)
+        return out
+
+    def test_text_subject_logprobs_insufficient_and_compared(self):
+        lanes = self.text_subject_lanes() + [self.TEXT]
+        r = baseline()
+        for pid in P:
+            for rep in range(2):
+                r[("subj", pid, rep)] = no_logprobs(content="abc")
+        fill(r, "vendor", lambda i, rep: no_logprobs(content="abc" if i != 3 else "z"))
+        rep = mf.analyze(lanes, r)
+        self.assertEqual(rep["verdict"], "insufficient")
+        self.assertTrue(any("subject lane subj is a text lane" in x for x in rep["reasons"]), rep["reasons"])
+        # The text subject gets no text_references entry of its own, and the
+        # text reference is compared with it.
+        self.assertEqual([t["lane"] for t in rep["text_references"]], ["vendor"])
+        v = rep["text_references"][0]["vs"]["subj"]
+        self.assertEqual(v["role"], "subject")
+        self.assertEqual(v["same_content"], len(mf.PROMPTS) - 1)
+        self.assertEqual(next(l for l in rep["lanes"] if l["name"] == "subj")["evidence"], "text")
+
+    def test_text_subject_probe_never_asks_for_logprobs(self):
+        bodies = []
+
+        def post(url, key, body, **_):
+            bodies.append(body)
+            return no_logprobs(prompt_tokens=9, content="ab")
+        subj = self.text_subject_lanes()[0]
+        payload, rec = mf.call_lane(subj, "k", "p01_capital", 0, None, post=post)
+        self.assertEqual(rec["status"], "ok")
+        self.assertEqual(len(bodies), 1)
+        self.assertNotIn("logprobs", bodies[0])
 
     def test_probe_never_asks_for_logprobs(self):
         bodies = []

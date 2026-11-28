@@ -1,6 +1,6 @@
 # Method
 
-Harness version `2026.11.10`. This document is the full method, the
+Harness version `2026.11.27`. This document is the full method, the
 calibration numbers behind the thresholds, the changes made on each
 version and why, and an honest account of what the test can and cannot
 exclude.
@@ -277,6 +277,26 @@ relay (9/12, 6/12, 7/12) sits at the level of the controls (7/12). The
 relative prompt_tokens shape is the part that carries information: 12/12
 with the relay and the logprob references for every GLM model, 9/12 for
 the MiniMax control.
+
+### 5b. Text subjects (new 2026.11.27)
+
+The subject can be a text lane too: a model the relay serves without
+logprobs. GLM 5.4 is the case today (the relay answers a `logprobs`
+request for it with a 400). Its subject lane is declared with
+`"evidence": "text"` and asks for no `top_logprobs`. The sampling test
+needs text only, so it judges the model exactly as it judges every other
+one; the logprob fingerprint has nothing to place against a band and reads
+`insufficient`, which changes nothing in the combined verdict. Text
+references are compared with a text subject on greedy content and
+signature as before (section 4b). The rest of the rules hold: a band still
+needs two independent references, so GLM 5.4, served today only by the
+vendor's own API, reads `insufficient` until a second host carries it.
+Measured 2026-11-28 (240 samples per lane, outside the verdict because
+there is no band): relay vs Z.ai MMD 0.011, p = 0.17 (indistinguishable);
+every control separates from both at p = 0.000, the GLM 5.3 sibling at
+0.109 from the relay and 0.098 from Z.ai, MiniMax M3 at 0.16 and 0.15,
+DeepSeek V4.1 Flash 1017 at 0.21 and 0.19. Greedy text: relay and Z.ai
+agree on content 7/12 and on the prompt_tokens shape 12/12.
 
 Moonshot's API for Kimi K3 refuses `logprobs` and accepts only temperature
 1, and the relay accepts only temperature 1 for that model too, so Kimi K3

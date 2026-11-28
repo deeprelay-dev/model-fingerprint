@@ -5,6 +5,19 @@ or the measurement loop, and is written into every report as
 `harness_version`. Reports from different harness versions are not
 comparable.
 
+## 2026.11.27
+
+- A subject lane can be a text lane (`"evidence": "text"`, no
+  `top_logprobs`): a model the relay serves without logprobs is judged by
+  the sampling test alone, and its logprob fingerprint reads
+  `insufficient` with a reason that says why. Text references are
+  compared with a text subject on greedy content and signature.
+- GLM 5.4 joins the matrix: the relay as a text subject, Z.ai as the
+  only reference (Together and Fireworks do not serve it), controls GLM
+  5.3 and MiniMax M3 on Fireworks and DeepSeek V4.1 Flash 1017 on
+  Together. It reads `insufficient` (a band needs two references) until a
+  second host carries the weights (METHOD.md, section 5b).
+
 ## 2026.11.10
 
 - The judge is now Model Equality Testing (Gao, Liang, Guestrin, ICLR
