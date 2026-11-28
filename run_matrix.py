@@ -156,7 +156,7 @@ def model_result(entry, lanes, report, samples=None):
         if l["role"] == "control":
             continue
         role = "subject" if l["role"] in mf.VERDICT_ROLES else l["role"]
-        if mf.is_text(l) and l["name"] not in judged_lanes:
+        if role != "subject" and mf.is_text(l) and l["name"] not in judged_lanes:
             # Not an independent deployment the verdict compared against:
             # the API counts "reference" lanes as the deployments a verified
             # model matched. A text lane that took part in the sampling

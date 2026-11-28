@@ -165,6 +165,38 @@
       ]
     },
     {
+      "id": "deeprelay/glm-5.4",
+      "display_name": "GLM 5.4",
+      "weights": "zai-org/GLM-5.4",
+      "max_tokens": 2000,
+      "samples": {"request_extra": {"reasoning_effort": "low"}, "_comment":
+        "The sampling test lets the model think at low effort (thinking cannot be disabled), compares the visible answer."},
+      "_comment": [
+        "Thinking-only, same treatment as GLM 5.3 (Z.ai answers reasoning_effort none with 400 code 1210,",
+        "'always engages in thinking'). Added 2026-11-27. The vendor's own API (Z.ai) is the only independent",
+        "deployment today: Together and Fireworks do not serve GLM 5.4, so the model reads INSUFFICIENT (a band",
+        "needs two references) until a second host carries it; adding that lane is the whole change. The relay",
+        "does not return logprobs for this model (400), so the subject is a text lane (since 2026.11.27): the",
+        "sampling test judges it and the logprob fingerprint reads insufficient. Controls: GLM 5.3 on Fireworks (sibling), MiniMax M3 on",
+        "Fireworks (different family) and DeepSeek V4.1 Flash 1017 on Together (second host).",
+        "Measured 2026-11-28 with no band: relay vs Z.ai MMD 0.011 p=0.17; every control p=0.000 vs both,",
+        "the GLM 5.3 sibling at 0.109 (relay) and 0.098 (Z.ai)."
+      ],
+      "lanes": [
+        {"name": "deeprelay", "role": "subject", "evidence": "text", "base_url": "https://api.deeprelay.ai/v1",
+         "model": "deeprelay/glm-5.4", "key_env": "DEEPRELAY_API_KEY"},
+        {"name": "zai", "role": "reference", "evidence": "text", "base_url": "https://api.z.ai/api/paas/v4",
+         "model": "glm-5.4", "key_env": "ZAI_API_KEY"},
+        {"name": "ctrl_glm53", "role": "control", "base_url": "https://api.fireworks.ai/inference/v1",
+         "model": "accounts/fireworks/models/glm-5p3", "key_env": "FIREWORKS_API_KEY", "top_logprobs": 5},
+        {"name": "ctrl_minimax_m3", "role": "control", "base_url": "https://api.fireworks.ai/inference/v1",
+         "model": "accounts/fireworks/models/minimax-m3", "key_env": "FIREWORKS_API_KEY", "top_logprobs": 5},
+        {"name": "ctrl_v41flash", "role": "control", "base_url": "https://api.together.xyz/v1",
+         "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017", "key_env": "TOGETHER_API_KEY", "top_logprobs": 5,
+         "request_extra": {"reasoning_effort": "none"}}
+      ]
+    },
+    {
       "id": "deeprelay/qwen3.8-flash",
       "display_name": "Qwen 3.8 Flash",
       "weights": "Qwen/Qwen3.8-Flash-Next",

@@ -279,12 +279,23 @@ class ReportShapeTest(unittest.TestCase):
                                                                             post=post_for(lanes)),
                            run_samples=samples)
             rep = json.loads(out.read_text())
-        self.assertEqual(len(rep["models"]), 5)
-        self.assertEqual(len(samples.calls), 5)
+        self.assertEqual(len(rep["models"]), 6)
+        self.assertEqual(len(samples.calls), 6)
         for m in rep["models"]:
             fp = m["fingerprint"]
             self.assertEqual(fp["method"], "model_equality_testing")
             self.assertEqual(fp["samples"]["verdict"], "pass")
+            if m["id"] == "deeprelay/glm-5.4":
+                # A text subject (the relay serves no logprobs for it): the
+                # logprob fingerprint cannot judge, the sampling test does,
+                # and the subject keeps its wire role.
+                self.assertEqual(fp["logprobs_verdict"], "insufficient", fp["reasons"])
+                self.assertTrue(any("is a text lane" in r for r in fp["reasons"]), fp["reasons"])
+                self.assertEqual(fp["verdict"], "pass", fp["reasons"])
+                self.assertEqual([l["role"] for l in m["lanes"]], ["subject", "reference"])
+                self.assertEqual(samples.calls[[c[0] for c in samples.calls].index(m["id"])][1]["request_extra"],
+                                 {"reasoning_effort": "low"})
+                continue
             if m["id"] == "deeprelay/glm-5.2":
                 # One logprob reference plus the vendor's text lane: the
                 # logprob fingerprint cannot judge, the sampling test can,

@@ -94,7 +94,7 @@ import time
 import urllib.error
 import urllib.request
 
-HARNESS_VERSION = "2026.11.10"
+HARNESS_VERSION = "2026.11.27"
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_LANES_FILE = HERE / "matrix.json"
@@ -210,6 +210,11 @@ LANE_OPTIONAL_KEYS = ("top_logprobs", "request_extra", "stream", "max_tokens", "
 # toward the two logprob references a verdict needs, and never changes a
 # verdict. It is reported so a reader with that vendor's key can see the
 # relay reproduce the vendor's own answers.
+# A subject can be a text lane too (since 2026.11.27): a model the relay
+# serves without logprobs. Its logprob fingerprint then reads insufficient
+# (nothing to place against a band) and the sampling test, which needs
+# text only, is the whole judgement; the greedy content and signature
+# comparison with the other text lanes is still reported.
 EVIDENCE = ("logprobs", "text")
 # Run directory names: UTC date T hhmmss + 9 nanosecond digits + Z.
 RUN_DIR_RE = re.compile(r"^\d{8}T\d{15}Z$")
@@ -282,9 +287,6 @@ def validate_lanes(lanes):
         if l.get("evidence") is not None and l["evidence"] not in EVIDENCE:
             raise ValueError(f"lane {l['name']!r} has unknown evidence {l['evidence']!r}; "
                              f"expected one of {', '.join(EVIDENCE)}")
-        if l.get("evidence") == "text" and l["role"] in VERDICT_ROLES:
-            raise ValueError(f"lane {l['name']!r}: a {l['role']} lane cannot be text-only; "
-                             "the verdict needs its logprobs")
         names.add(l["name"])
 
 
@@ -1098,7 +1100,10 @@ def analyze(lanes, responses, replicates=DEFAULT_REPLICATES, skipped=()):
         return pairs.get((x, y)) or pairs.get((y, x))
 
     text_refs, text_notes = [], []
-    for t in [n for n in present if is_text(by[n])]:
+    # A text subject is not a reference: it gets no entry of its own, but
+    # every text reference is compared with it (the only greedy comparison
+    # a text subject has).
+    for t in [n for n in present if is_text(by[n]) and by[n]["role"] not in VERDICT_ROLES]:
         reps = [(get(t, pid, 0), get(t, pid, 1)) for pid in PROMPTS]
         reps = [(a, b) for a, b in reps if a is not None and b is not None]
         entry = {"lane": t, "model": by[t]["model"], "base_url": by[t]["base_url"],
@@ -1107,7 +1112,7 @@ def analyze(lanes, responses, replicates=DEFAULT_REPLICATES, skipped=()):
                                        if emitted(a)[1].strip() == emitted(b)[1].strip()),
                  "self_pairs": len(reps), "vs": {}}
         for o in present:
-            if o == t or is_text(by[o]):
+            if o == t or (is_text(by[o]) and by[o]["role"] not in VERDICT_ROLES):
                 continue
             pr = pair_of(t, o)
             if pr is None:
@@ -1133,6 +1138,11 @@ def analyze(lanes, responses, replicates=DEFAULT_REPLICATES, skipped=()):
     if not any(l["role"] in VERDICT_ROLES for l in lanes):
         insufficient.append("no subject lane is configured, so there is nothing to "
                             "give a verdict on; references and controls alone never pass")
+    for l in lanes:
+        if l["role"] in VERDICT_ROLES and is_text(l):
+            insufficient.append(f"{l['role']} lane {l['name']} is a text lane (the relay serves "
+                                "this model without logprobs), so the logprob fingerprint has "
+                                "nothing to judge; the sampling test decides")
     refs_ok = [l["name"] for l in lanes if l["role"] == "reference"
                and counts[l["name"]] >= MIN_COMPARED and width.get(l["name"], 0) > 1]
     # Independence: a reference the subject reproduces byte-for-byte at a
