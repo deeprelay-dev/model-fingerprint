@@ -74,9 +74,13 @@ nothing (GLM 5.3's sibling control cannot be told apart by logprobs,
 which is exactly why the sampling test is the judge). `--no-samples`
 runs the logprob fingerprint alone, as the harness did before 2026.11.10.
 
-Kimi K3 is not listed yet. Moonshot's own API accepts only temperature 1
-for `kimi-k3`, which suits the sampling test, but serves at 3 requests a
-minute, so a full sample takes over an hour and needs its own schedule.
+Kimi K3.1 Pro is judged against Fireworks' deployment of the same weights
+(since 2026.12.02), with Kimi K3 as the sibling control. Fireworks pins
+`top_p` to 0.95 for the Kimi family, so every lane of that model is sampled
+at 0.95 rather than 1. Moonshot's own API is not a lane: it serves at 3
+requests a minute, so a full sample takes over an hour, and the verified
+mark follows the latest run only, so one model cannot run on a slower
+schedule of its own. Kimi K3 itself is not listed.
 
 A model is marked **verified** on deeprelay's public surfaces only when the
 run verdict is `pass` (sampling test `pass`, subject `same_model`, at
@@ -126,7 +130,7 @@ What each key buys you:
 | `DASHSCOPE_API_KEY` | Qwen 3.8 Flash reference (Alibaba, top-5 logprobs) | the vendor's own deployment in the band |
 | `ZAI_API_KEY` | GLM 5.2, 5.3, 5.3 Flash, 5.4 reference (Z.ai) | the vendor's own deployment in the band; Z.ai offers no logprobs, so it takes part in the sampling test only |
 | `TOGETHER_API_KEY` | references and controls for every model | the second independent deployment |
-| `FIREWORKS_API_KEY` | references and controls | the second or third independent deployment; MiniMax M3 control |
+| `FIREWORKS_API_KEY` | references and controls | the second or third independent deployment; the only reference for Kimi K3.1 Pro; MiniMax M3 and Kimi K3 controls |
 
 Any subset works. A model needs its subject lane, one independent
 reference deployment and one control to be judged (with two or more

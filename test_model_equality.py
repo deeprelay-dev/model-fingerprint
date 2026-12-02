@@ -128,6 +128,19 @@ class RequestTest(unittest.TestCase):
         self.assertTrue(any("_ru" in p for p in me.PROMPT_IDS))
 
 
+    def test_kimi_k31_pro_samples_every_lane_at_the_pinned_top_p(self):
+        # Fireworks pins top_p 0.95 for the Kimi family; the committed entry
+        # carries it at model level, so the sampling body overrides the
+        # package's top_p 1 on the subject, the reference and the controls.
+        entry = mf.load_model_entry("deeprelay/kimi-k3.1-pro")
+        s = me.settings_for(entry, mf.load_matrix().get("defaults") or {})
+        self.assertEqual(s["request_extra"], {"reasoning_effort": "none", "top_p": 0.95})
+        for lane in mf.lanes_of(entry):
+            body = me.build_body(lane, "hi", s["max_tokens"], s["request_extra"], me.lane_overrides(lane, entry))
+            self.assertEqual((body["temperature"], body["top_p"]), (1, 0.95), lane["name"])
+            self.assertEqual(body["reasoning_effort"], "none", lane["name"])
+
+
 class CollectTest(unittest.TestCase):
     def test_collects_every_sample_and_saves_raw(self):
         post = fake_post(lambda model, pid, rep: FAM_A(pid, rep, model))

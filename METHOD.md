@@ -177,7 +177,8 @@ still be a reference.
 Models the relay cannot serve at temperature 0 are not listed: the method
 compares greedy paths, and a lane whose upstream is pinned to sampling
 cannot be compared to a greedy reference. Kimi K3 is the current example
-(the relay pins its temperature to 1.0 for that upstream).
+(the relay pins its temperature to 1.0 for that upstream). Its successor
+Kimi K3.1 Pro is listed since 2026.12.02 (section 5c).
 
 ## Prompts
 
@@ -319,6 +320,39 @@ agree on content 7/12 and on the prompt_tokens shape 12/12.
 Moonshot's API for Kimi K3 refuses `logprobs` and accepts only temperature
 1, and the relay accepts only temperature 1 for that model too, so Kimi K3
 has no greedy path on either side and is not in the matrix.
+
+### 5c. Kimi K3.1 Pro: a host that pins top_p (new 2026.12.02)
+
+Kimi K3.1 Pro is judged against one reference, Fireworks' deployment of
+the same weights, with no band (the single-reference rule, see "Verdict
+rules"). Three things are particular to it:
+
+- Fireworks rejects any `top_p` other than 0.95 for the Kimi family (a 400
+  saying the parameter is immutable). The package's setting is `top_p` 1,
+  so for this model alone every lane, the relay and the controls included,
+  is sampled and probed at 0.95. All lanes still condition on the same
+  thing, which is what the test needs; the distances are not comparable
+  with another model's.
+- The relay does not route this model to Fireworks, so Fireworks is
+  independent of the relay. A reference has to be: against its own route
+  the comparison would be a deployment against itself.
+- Moonshot's own API is not a lane. At 3 requests a minute a 240-sample
+  lane takes over an hour, and the verified mark is derived from the
+  latest run only, so a model cannot be given a slower schedule of its
+  own without dropping every other model's mark.
+
+`reasoning_effort: none` turns thinking off on every lane. The relay
+returns logprobs for the model, but with one logprob reference there is no
+band, so the logprob fingerprint reads `insufficient` and the sampling
+test alone decides.
+
+Measured 2026-12-02 (240 samples per lane): relay vs Fireworks MMD -0.002,
+p = 0.55 (indistinguishable); the Kimi K3 sibling at 0.015 from the relay
+(p = 0.01) and 0.021 from Fireworks (p = 0.00); MiniMax M3 at 0.107 and
+0.097, DeepSeek V4.1 Flash 1017 at 0.106 and 0.107 (p = 0.00 on all four).
+The sibling is the closest control: its distance is about a seventh of a
+different family's, so it is the lane to watch if this model ever reads
+`inconclusive`.
 
 ## Verdict rules
 

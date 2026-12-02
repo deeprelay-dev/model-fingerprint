@@ -279,8 +279,8 @@ class ReportShapeTest(unittest.TestCase):
                                                                             post=post_for(lanes)),
                            run_samples=samples)
             rep = json.loads(out.read_text())
-        self.assertEqual(len(rep["models"]), 6)
-        self.assertEqual(len(samples.calls), 6)
+        self.assertEqual(len(rep["models"]), 7)
+        self.assertEqual(len(samples.calls), 7)
         for m in rep["models"]:
             fp = m["fingerprint"]
             self.assertEqual(fp["method"], "model_equality_testing")
@@ -295,6 +295,16 @@ class ReportShapeTest(unittest.TestCase):
                 self.assertEqual([l["role"] for l in m["lanes"]], ["subject", "reference"])
                 self.assertEqual(samples.calls[[c[0] for c in samples.calls].index(m["id"])][1]["request_extra"],
                                  {"reasoning_effort": "low"})
+                continue
+            if m["id"] == "deeprelay/kimi-k3.1-pro":
+                # One logprob reference (Fireworks): the logprob fingerprint
+                # cannot set a band, the sampling test judges, and every lane
+                # is sampled at the top_p the reference host pins.
+                self.assertEqual(fp["logprobs_verdict"], "insufficient", fp["reasons"])
+                self.assertEqual(fp["verdict"], "pass", fp["reasons"])
+                self.assertEqual([l["role"] for l in m["lanes"]], ["subject", "reference"])
+                self.assertEqual(samples.calls[[c[0] for c in samples.calls].index(m["id"])][1]["request_extra"],
+                                 {"reasoning_effort": "none", "top_p": 0.95})
                 continue
             if m["id"] == "deeprelay/glm-5.2":
                 # One logprob reference plus the vendor's text lane: the

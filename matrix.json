@@ -15,8 +15,8 @@
     "report (lanes[].topk and topk_served).",
     "stream: true sends stream: true with stream_options.include_usage and folds the SSE deltas back into the",
     "non-stream response shape (Together serves some models stream-only).",
-    "Models the relay cannot serve at temperature 0 are not listed, because the method compares greedy paths:",
-    "Kimi K3 is the current example (the relay pins its temperature to 1.0 for that upstream)."
+    "Kimi K3 is not listed: the relay pins its temperature to 1.0 for that upstream, so it has no greedy path",
+    "for the logprob probes. Its successor Kimi K3.1 Pro is listed (since 2026.12.02)."
   ],
   "defaults": {
     "replicates": 2,
@@ -195,6 +195,41 @@
         {"name": "ctrl_v41flash", "role": "control", "base_url": "https://api.together.xyz/v1",
          "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017", "key_env": "TOGETHER_API_KEY", "top_logprobs": 5,
          "request_extra": {"reasoning_effort": "none"}}
+      ]
+    },
+    {
+      "id": "deeprelay/kimi-k3.1-pro",
+      "display_name": "Kimi K3.1 Pro",
+      "weights": "moonshotai/Kimi-K3.1-Pro",
+      "request_extra": {"reasoning_effort": "none", "top_p": 0.95},
+      "max_tokens": 300,
+      "_comment": [
+        "Added 2026-12-02. Fireworks is the independent reference: it pins top_p to 0.95 for the Kimi family",
+        "(400 'top_p is immutable ... must be 0.95' on anything else), so top_p 0.95 is set at model level and",
+        "every lane, controls included, is sampled and probed with it. reasoning_effort none turns thinking off",
+        "on the relay, Fireworks and both control hosts (measured 2026-12-02: no reasoning text on any lane).",
+        "One reference, so the sampling test judges by p-value with no band, and the logprob fingerprint reads",
+        "insufficient (it needs two logprob references). The relay does not route this model to Fireworks, so",
+        "Fireworks is independent of the relay.",
+        "Moonshot's own API is not a lane: at 3 requests a minute a 240-sample lane takes over an hour, and the",
+        "verified mark is derived from the latest run only, so the model cannot have a separate slow schedule.",
+        "Controls: Kimi K3 on Fireworks (sibling), MiniMax M3 on Fireworks (different family) and DeepSeek V4.1",
+        "Flash 1017 on Together (second host).",
+        "Measured 2026-12-02 (240 samples per lane): relay vs Fireworks MMD -0.002, p = 0.55; the Kimi K3",
+        "sibling at 0.015 from the relay (p = 0.01) and 0.021 from Fireworks (p = 0.00); MiniMax M3 at 0.107",
+        "and 0.097, DeepSeek V4.1 Flash 1017 at 0.106 and 0.107 (p = 0.00 on all four)."
+      ],
+      "lanes": [
+        {"name": "deeprelay", "role": "subject", "base_url": "https://api.deeprelay.ai/v1",
+         "model": "deeprelay/kimi-k3.1-pro", "key_env": "DEEPRELAY_API_KEY", "top_logprobs": 5},
+        {"name": "fireworks", "role": "reference", "base_url": "https://api.fireworks.ai/inference/v1",
+         "model": "accounts/fireworks/models/kimi-k3p1-pro", "key_env": "FIREWORKS_API_KEY", "top_logprobs": 5},
+        {"name": "ctrl_kimi_k3", "role": "control", "base_url": "https://api.fireworks.ai/inference/v1",
+         "model": "accounts/fireworks/models/kimi-k3", "key_env": "FIREWORKS_API_KEY", "top_logprobs": 5},
+        {"name": "ctrl_minimax_m3", "role": "control", "base_url": "https://api.fireworks.ai/inference/v1",
+         "model": "accounts/fireworks/models/minimax-m3", "key_env": "FIREWORKS_API_KEY", "top_logprobs": 5},
+        {"name": "ctrl_v41flash", "role": "control", "base_url": "https://api.together.xyz/v1",
+         "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017", "key_env": "TOGETHER_API_KEY", "top_logprobs": 5}
       ]
     },
     {
