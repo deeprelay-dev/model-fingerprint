@@ -203,8 +203,8 @@
       "weights": "moonshotai/Kimi-K3.1-Pro",
       "request_extra": {"reasoning_effort": "none", "top_p": 0.95},
       "max_tokens": 300,
-      "samples": {"per_prompt": 24, "max_tokens": 150, "_comment": [
-        "Twenty-four samples per prompt (default fifteen): at fifteen the Kimi K3 sibling did not separate",
+      "samples": {"per_prompt": 20, "max_tokens": 150, "_comment": [
+        "Twenty samples per prompt (default fifteen): at fifteen the Kimi K3 sibling did not separate",
         "reliably. max_tokens 150 because the test compares the first 200 characters only and Kimi output is the",
         "dearest in the matrix: on 7,200 saved samples 99.4% reach 200 characters within 150 tokens."]},
       "_comment": [
@@ -219,9 +219,9 @@
         "verified mark is derived from the latest run only, so the model cannot have a separate slow schedule.",
         "Controls: Kimi K3 on Fireworks (sibling), MiniMax M3 on Fireworks (different family) and DeepSeek V4.1",
         "Flash 1017 on Together (second host).",
-        "Measured 2026-12-02, three runs of 480 samples per lane re-judged at 24 per prompt (384 per lane):",
-        "relay vs Fireworks MMD -0.002 to 0.002, p 0.28 to 0.64; the Kimi K3 sibling at 0.016 to 0.024 from",
-        "the relay (p = 0.00) and 0.013 to 0.025 from Fireworks (p <= 0.01); MiniMax M3 and DeepSeek V4.1 Flash",
+        "Measured 2026-12-02, three runs of 480 samples per lane re-judged at 20 per prompt (320 per lane):",
+        "relay vs Fireworks MMD -0.004 to 0.002, p 0.34 to 0.87; the Kimi K3 sibling at 0.016 to 0.026 from",
+        "the relay (p = 0.00) and 0.012 to 0.028 from Fireworks (p <= 0.01); MiniMax M3 and DeepSeek V4.1 Flash",
         "1017 near 0.10 from both (p = 0.00).",
         "At the default 240 samples the sibling sits at the edge: two runs the same day put Fireworks' K3.1 Pro",
         "vs Fireworks' K3 at MMD 0.021 (p = 0.00) and 0.011 (p = 0.06, not separated, run inconclusive)."

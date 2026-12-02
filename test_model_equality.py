@@ -138,7 +138,7 @@ class RequestTest(unittest.TestCase):
         # More than the default 15 (the Kimi K3 sibling did not separate
         # reliably there), and a short completion: only the first L
         # characters are compared and Kimi output is the dearest in the matrix.
-        self.assertEqual((s["per_prompt"], s["max_tokens"]), (24, 150))
+        self.assertEqual((s["per_prompt"], s["max_tokens"]), (20, 150))
         for lane in mf.lanes_of(entry):
             body = me.build_body(lane, "hi", s["max_tokens"], s["request_extra"], me.lane_overrides(lane, entry))
             self.assertEqual(body["max_tokens"], 150, lane["name"])
