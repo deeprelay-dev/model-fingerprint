@@ -346,19 +346,26 @@ returns logprobs for the model, but with one logprob reference there is no
 band, so the logprob fingerprint reads `insufficient` and the sampling
 test alone decides.
 
-The model is sampled thirty times per prompt (480 per lane), twice the
-default. The Kimi K3 sibling is the closest control, about a tenth of a
-different family's distance, and at the default 240 samples it sat at the
-edge of what the test resolves: two runs on 2026-12-02 put Fireworks'
-K3.1 Pro against Fireworks' K3 at MMD 0.021 (p = 0.00) and at 0.011
-(p = 0.06, not separated, so that run read `inconclusive`). At 480 samples
-the same distance, 0.011, is rejected at p = 0.00.
+The model is sampled twenty-four times per prompt (384 per lane; the
+default is fifteen). The Kimi K3 sibling is the closest control, about a
+fifth of a different family's distance, and at the default 240 samples it
+sat at the edge of what the test resolves: two runs on 2026-12-02 put
+Fireworks' K3.1 Pro against Fireworks' K3 at MMD 0.021 (p = 0.00) and at
+0.011 (p = 0.06, not separated, so that run read `inconclusive`).
 
-Measured 2026-12-02 (480 samples per lane): relay vs Fireworks MMD 0.001,
-p = 0.32 (indistinguishable); the Kimi K3 sibling at 0.017 from the relay
-and 0.011 from Fireworks; MiniMax M3 at 0.104 and 0.103, DeepSeek V4.1
-Flash 1017 at 0.104 and 0.103 (p = 0.00 on all six control pairs). The
-sibling remains the lane to watch if this model ever reads `inconclusive`.
+Its samples are also capped at 150 output tokens (the default is 1,200).
+The test compares the first 200 characters of each completion and nothing
+after them, and Kimi output is the dearest in the matrix, so the rest of a
+long completion is cost without evidence. On 7,200 saved samples of this
+row, 99.4% reach 200 characters within 150 tokens; the few that do not
+are compared on what they have, on every lane alike.
+
+Measured 2026-12-02: three runs of 480 samples per lane, re-judged at 24
+per prompt. Relay vs Fireworks MMD -0.002 to 0.002, p 0.28 to 0.64
+(indistinguishable); the Kimi K3 sibling at 0.016 to 0.024 from the relay
+(p = 0.00) and 0.013 to 0.025 from Fireworks (p <= 0.01); MiniMax M3 and
+DeepSeek V4.1 Flash 1017 near 0.10 from both (p = 0.00). The sibling
+remains the lane to watch if this model ever reads `inconclusive`.
 
 ## Verdict rules
 

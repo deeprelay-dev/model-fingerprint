@@ -11,9 +11,10 @@ comparable.
   deployment as the single independent reference, Kimi K3 on Fireworks as
   the sibling control, plus MiniMax M3 and DeepSeek V4.1 Flash 1017.
   Fireworks pins `top_p` to 0.95 for the Kimi family, so every lane of
-  this model is sampled and probed at 0.95, and it is sampled thirty
+  this model is sampled and probed at 0.95. It is sampled twenty-four
   times per prompt because the sibling did not separate reliably at
-  fifteen; no other model's requests change. The relay does not route this model to Fireworks, so the
+  fifteen, with samples capped at 150 output tokens because only the
+  first 200 characters are compared; no other model's requests change. The relay does not route this model to Fireworks, so the
   reference is independent of it; Moonshot's 3 requests a minute rule its
   own API out of a daily run (METHOD.md, section 5c).
 - No change to prompts, thresholds or verdict rules.

@@ -135,10 +135,13 @@ class RequestTest(unittest.TestCase):
         entry = mf.load_model_entry("deeprelay/kimi-k3.1-pro")
         s = me.settings_for(entry, mf.load_matrix().get("defaults") or {})
         self.assertEqual(s["request_extra"], {"reasoning_effort": "none", "top_p": 0.95})
-        # Twice the default: the Kimi K3 sibling did not separate reliably at 15.
-        self.assertEqual(s["per_prompt"], 30)
+        # More than the default 15 (the Kimi K3 sibling did not separate
+        # reliably there), and a short completion: only the first L
+        # characters are compared and Kimi output is the dearest in the matrix.
+        self.assertEqual((s["per_prompt"], s["max_tokens"]), (24, 150))
         for lane in mf.lanes_of(entry):
             body = me.build_body(lane, "hi", s["max_tokens"], s["request_extra"], me.lane_overrides(lane, entry))
+            self.assertEqual(body["max_tokens"], 150, lane["name"])
             self.assertEqual((body["temperature"], body["top_p"]), (1, 0.95), lane["name"])
             self.assertEqual(body["reasoning_effort"], "none", lane["name"])
 
