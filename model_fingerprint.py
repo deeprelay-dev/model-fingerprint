@@ -94,7 +94,7 @@ import time
 import urllib.error
 import urllib.request
 
-HARNESS_VERSION = "2026.11.28"
+HARNESS_VERSION = "2026.12.02"
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_LANES_FILE = HERE / "matrix.json"

@@ -1499,7 +1499,7 @@ class ConfigTest(unittest.TestCase):
         cfg = mf.load_matrix()
         self.assertEqual(cfg["schema_version"], 1)
         entries = mf.model_entries(cfg)
-        self.assertEqual(len(entries), 6)
+        self.assertEqual(len(entries), 7)
         self.assertNotIn("deeprelay/kimi-k3", entries)  # the relay pins its temperature to 1.0
         for model, entry in entries.items():
             self.assertTrue(model.startswith("deeprelay/"), model)
@@ -1555,6 +1555,20 @@ class ConfigTest(unittest.TestCase):
             self.assertNotIn("reasoning_effort", entry.get("request_extra") or {})
         for model in ("deeprelay/deepseek-v4.1-flash", "deeprelay/glm-5.2", "deeprelay/qwen3.8-flash"):
             self.assertEqual(mf.load_model_entry(model)["request_extra"], {"reasoning_effort": "none"})
+
+    def test_kimi_k31_pro_pins_top_p_on_every_lane(self):
+        # Fireworks, the reference, rejects any top_p but 0.95 for the Kimi
+        # family, so the model-level extras carry it to every lane: logprob
+        # probes and samples, controls included, condition on the same thing.
+        entry = mf.load_model_entry("deeprelay/kimi-k3.1-pro")
+        self.assertEqual(entry["request_extra"], {"reasoning_effort": "none", "top_p": 0.95})
+        lanes = mf.lanes_of(entry)
+        for lane in lanes:
+            self.assertEqual(mf.build_body(lane, "hi")["top_p"], 0.95, lane["name"])
+        # One independent reference; the sibling K3 is a control.
+        refs = [l for l in lanes if l["role"] == "reference"]
+        self.assertEqual([l["name"] for l in refs], ["fireworks"])
+        self.assertIn("ctrl_kimi_k3", [l["name"] for l in lanes if l["role"] == "control"])
 
     def test_prompts_keep_invisible_characters(self):
         self.assertIn("​", mf.PROMPTS["p03_tokenizer"])
