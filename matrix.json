@@ -203,6 +203,8 @@
       "weights": "moonshotai/Kimi-K3.1-Pro",
       "request_extra": {"reasoning_effort": "none", "top_p": 0.95},
       "max_tokens": 300,
+      "samples": {"per_prompt": 30, "deadline_s": 1500, "_comment":
+        "Thirty samples per prompt, twice the default: at fifteen the Kimi K3 sibling did not separate reliably."},
       "_comment": [
         "Added 2026-12-02. Fireworks is the independent reference: it pins top_p to 0.95 for the Kimi family",
         "(400 'top_p is immutable ... must be 0.95' on anything else), so top_p 0.95 is set at model level and",
@@ -215,9 +217,11 @@
         "verified mark is derived from the latest run only, so the model cannot have a separate slow schedule.",
         "Controls: Kimi K3 on Fireworks (sibling), MiniMax M3 on Fireworks (different family) and DeepSeek V4.1",
         "Flash 1017 on Together (second host).",
-        "Measured 2026-12-02 (240 samples per lane): relay vs Fireworks MMD -0.002, p = 0.55; the Kimi K3",
-        "sibling at 0.015 from the relay (p = 0.01) and 0.021 from Fireworks (p = 0.00); MiniMax M3 at 0.107",
-        "and 0.097, DeepSeek V4.1 Flash 1017 at 0.106 and 0.107 (p = 0.00 on all four)."
+        "Measured 2026-12-02 (480 samples per lane): relay vs Fireworks MMD 0.001, p = 0.32; the Kimi K3",
+        "sibling at 0.017 from the relay and 0.011 from Fireworks; MiniMax M3 at 0.104 and 0.103, DeepSeek",
+        "V4.1 Flash 1017 at 0.104 and 0.103 (p = 0.00 on all six control pairs).",
+        "At the default 240 samples the sibling sits at the edge: two runs the same day put Fireworks' K3.1 Pro",
+        "vs Fireworks' K3 at MMD 0.021 (p = 0.00) and 0.011 (p = 0.06, not separated, run inconclusive)."
       ],
       "lanes": [
         {"name": "deeprelay", "role": "subject", "base_url": "https://api.deeprelay.ai/v1",

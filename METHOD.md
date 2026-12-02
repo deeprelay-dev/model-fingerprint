@@ -346,13 +346,19 @@ returns logprobs for the model, but with one logprob reference there is no
 band, so the logprob fingerprint reads `insufficient` and the sampling
 test alone decides.
 
-Measured 2026-12-02 (240 samples per lane): relay vs Fireworks MMD -0.002,
-p = 0.55 (indistinguishable); the Kimi K3 sibling at 0.015 from the relay
-(p = 0.01) and 0.021 from Fireworks (p = 0.00); MiniMax M3 at 0.107 and
-0.097, DeepSeek V4.1 Flash 1017 at 0.106 and 0.107 (p = 0.00 on all four).
-The sibling is the closest control: its distance is about a seventh of a
-different family's, so it is the lane to watch if this model ever reads
-`inconclusive`.
+The model is sampled thirty times per prompt (480 per lane), twice the
+default. The Kimi K3 sibling is the closest control, about a tenth of a
+different family's distance, and at the default 240 samples it sat at the
+edge of what the test resolves: two runs on 2026-12-02 put Fireworks'
+K3.1 Pro against Fireworks' K3 at MMD 0.021 (p = 0.00) and at 0.011
+(p = 0.06, not separated, so that run read `inconclusive`). At 480 samples
+the same distance, 0.011, is rejected at p = 0.00.
+
+Measured 2026-12-02 (480 samples per lane): relay vs Fireworks MMD 0.001,
+p = 0.32 (indistinguishable); the Kimi K3 sibling at 0.017 from the relay
+and 0.011 from Fireworks; MiniMax M3 at 0.104 and 0.103, DeepSeek V4.1
+Flash 1017 at 0.104 and 0.103 (p = 0.00 on all six control pairs). The
+sibling remains the lane to watch if this model ever reads `inconclusive`.
 
 ## Verdict rules
 
