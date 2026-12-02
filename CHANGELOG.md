@@ -18,6 +18,10 @@ comparable.
   reference is independent of it; Moonshot's 3 requests a minute rule its
   own API out of a daily run (METHOD.md, section 5c).
 - No change to prompts, thresholds or verdict rules.
+- The scheduled run is weekly (Mondays), not daily. deeprelay.ai no longer
+  shows a per-model verified mark: the matrix covers a minority of the
+  catalog, and a model without the mark read as one that had failed. The
+  `weights_verification` field in the model API is unchanged.
 
 ## 2026.11.28
 

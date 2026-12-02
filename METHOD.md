@@ -337,9 +337,9 @@ rules"). Three things are particular to it:
   independent of the relay. A reference has to be: against its own route
   the comparison would be a deployment against itself.
 - Moonshot's own API is not a lane. At 3 requests a minute a 240-sample
-  lane takes over an hour, and the verified mark is derived from the
-  latest run only, so a model cannot be given a slower schedule of its
-  own without dropping every other model's mark.
+  lane takes over an hour, and the API's verification field is derived
+  from the latest run only, so a model cannot be given a slower schedule
+  of its own without dropping every other model's result.
 
 `reasoning_effort: none` turns thinking off on every lane. The relay
 returns logprobs for the model, but with one logprob reference there is no
@@ -624,9 +624,9 @@ is a wire `reference`.
   GLM 5.2 is back in the matrix with Together as its one logprob reference
   and reads `insufficient` until a second one exists; the text lane shows
   what the relay's answers look like next to the vendor's.
-- The scheduled run is daily. The mark on deeprelay.ai reflects the latest
-  daily run and is withdrawn by the API when the latest run is older than
-  14 days.
+- The scheduled run was daily until 2026-12-02 and is weekly since. The
+  API's `weights_verification` field reflects the latest run and is
+  withdrawn when that run is older than 14 days.
 
 ## Changes on 2026-11-03 and why
 

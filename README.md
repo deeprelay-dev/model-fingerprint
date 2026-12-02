@@ -23,9 +23,9 @@ still runs on every host that returns logprobs and is reported beside it
 as corroborating evidence; it can veto a verdict, not grant one.
 
 Every number behind a verdict is in the report; every run is traceable to
-the GitHub Actions job that produced it. deeprelay runs it once a day and
-publishes the report; the verified mark on deeprelay.ai reflects the latest
-daily run. You can run the same thing yourself against `api.deeprelay.ai`
+the GitHub Actions job that produced it. deeprelay runs it once a week and
+publishes the report; the `weights_verification` field in the deeprelay
+model API reflects the latest published run. You can run the same thing yourself against `api.deeprelay.ai`
 with your own deeprelay key and your own vendor keys (DeepSeek, Z.ai,
 Alibaba, Together, Fireworks) and get the same verdicts.
 
@@ -79,13 +79,16 @@ Kimi K3.1 Pro is judged against Fireworks' deployment of the same weights
 `top_p` to 0.95 for the Kimi family, so every lane of that model is sampled
 at 0.95 rather than 1. Moonshot's own API is not a lane: it serves at 3
 requests a minute, so a full sample takes over an hour, and the verified
-mark follows the latest run only, so one model cannot run on a slower
+field follows the latest run only, so one model cannot run on a slower
 schedule of its own. Kimi K3 itself is not listed.
 
-A model is marked **verified** on deeprelay's public surfaces only when the
-run verdict is `pass` (sampling test `pass`, subject `same_model`, at
-least one gating control separated, no logprob mismatch). Anything else
-renders nothing. A run that measures nothing exits non-zero.
+A model carries `weights_verification` with status `verified` in
+deeprelay's model API only when the run verdict is `pass` (sampling test
+`pass`, subject `same_model`, at least one gating control separated, no
+logprob mismatch). Anything else publishes nothing. A run that measures
+nothing exits non-zero. The matrix covers some of the catalog, not all of
+it: a model that is not listed here has not been tested, which is why
+deeprelay.ai no longer shows a per-model mark (removed 2026-12-02).
 
 ## Run it yourself
 
@@ -180,8 +183,8 @@ A full matrix run is about 480 logprob probes of a few tokens each plus,
 per model, sixteen prompts times fifteen samples per lane at up to 1,200
 tokens (thinking models spend most of that on reasoning): roughly 1,500
 sampled completions per model, 7,000 per run. On list prices that is on
-the order of one to two US dollars per run. The scheduled workflow runs
-once a day.
+the order of a few US dollars per run. The scheduled workflow runs once a
+week.
 
 ## Repository
 
@@ -194,7 +197,7 @@ once a day.
 | `publish.py` | POSTs a report to a deeprelay ingest endpoint |
 | `matrix.json` | the models, their lanes (subject, references, controls), per-model request settings |
 | `test_model_equality.py`, `test_model_fingerprint.py`, `test_run_matrix.py` | hermetic unit tests (`python3 -m unittest discover -s . -p 'test_*.py'`) |
-| `.github/workflows/verify.yml` | the daily run plus publish (schedule and dispatch only, never on pull requests) |
+| `.github/workflows/verify.yml` | the weekly run plus publish (schedule and dispatch only, never on pull requests) |
 | `.github/workflows/ci.yml` | unit tests on pull requests and pushes, no secrets |
 | `METHOD.md` | the method, calibration numbers, what it can and cannot exclude, change log of the method |
 
