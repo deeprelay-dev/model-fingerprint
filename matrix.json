@@ -216,7 +216,7 @@
         "insufficient (it needs two logprob references). The relay does not route this model to Fireworks, so",
         "Fireworks is independent of the relay.",
         "Moonshot's own API is not a lane: at 3 requests a minute a 240-sample lane takes over an hour, and the",
-        "verified mark is derived from the latest run only, so the model cannot have a separate slow schedule.",
+        "API's verification field is derived from the latest run only, so the model cannot have a separate slow schedule.",
         "Controls: Kimi K3 on Fireworks (sibling), MiniMax M3 on Fireworks (different family) and DeepSeek V4.1",
         "Flash 1017 on Together (second host).",
         "Measured 2026-12-02, three runs of 480 samples per lane re-judged at 20 per prompt (320 per lane):",

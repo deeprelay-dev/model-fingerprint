@@ -1,9 +1,11 @@
-# Daily model-weights verification. Runs the whole matrix against
+# Weekly model-weights verification. Runs the whole matrix against
 # api.deeprelay.ai, the vendors' own APIs and independent reference
 # deployments per model: the sampling test (Model Equality Testing, through
 # the authors' package) judges, the logprob fingerprint corroborates. The
-# report is published to the deeprelay ingest endpoints; the verified mark on
-# deeprelay.ai reflects the latest daily run.
+# report is published to the deeprelay ingest endpoints; the
+# weights_verification field in the deeprelay model API reflects the latest
+# published run and is withdrawn after 14 days, so a weekly run leaves room
+# for one late start but not for a skipped week.
 #
 # Triggers are schedule and workflow_dispatch ONLY. Never pull_request: the
 # job holds provider keys, and a PR from a fork must not be able to run with
@@ -15,7 +17,9 @@ name: verify
 
 on:
   schedule:
-    - cron: "17 6 * * *"
+    # Mondays. Was daily until 2026-12-02: no page on deeprelay.ai depends
+    # on a fresh run any more, and a run costs a few dollars in tokens.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
     inputs:
       models:
